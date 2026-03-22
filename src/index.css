@@ -1,0 +1,220 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* KC Associates - Housing.com inspired palette */
+    --background: 210 20% 99%;
+    --foreground: 215 28% 11%;
+    
+    --card: 0 0% 100%;
+    --card-foreground: 215 28% 11%;
+    
+    --popover: 0 0% 100%;
+    --popover-foreground: 215 28% 11%;
+    
+    /* Primary Blue - Housing.com style */
+    --primary: 210 100% 40%;
+    --primary-foreground: 0 0% 100%;
+    --primary-hover: 210 100% 36%;
+    --primary-light: 210 100% 97%;
+    
+    --secondary: 215 16% 47%;
+    --secondary-foreground: 0 0% 100%;
+    
+    --muted: 210 20% 96%;
+    --muted-foreground: 215 16% 47%;
+    
+    --accent: 45 100% 67%;
+    --accent-foreground: 215 28% 11%;
+    
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+    
+    --border: 214 20% 91%;
+    --input: 214 20% 91%;
+    --ring: 210 100% 40%;
+    
+    --radius: 0.5rem;
+    
+    /* Custom tokens */
+    --hero-gradient: linear-gradient(135deg, hsl(210 100% 40%) 0%, hsl(210 100% 30%) 100%);
+    --card-shadow: 0 2px 8px -2px hsl(215 28% 11% / 0.08), 0 4px 16px -4px hsl(215 28% 11% / 0.12);
+    --card-shadow-hover: 0 8px 24px -4px hsl(215 28% 11% / 0.12), 0 16px 32px -8px hsl(215 28% 11% / 0.16);
+    --glow-primary: 0 0 40px hsl(210 100% 40% / 0.2);
+    
+    /* Spacing scale */
+    --space-unit: 8px;
+    
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-primary: 240 5.9% 10%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 240 4.8% 95.9%;
+    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+
+  .dark {
+    --background: 215 28% 8%;
+    --foreground: 210 20% 98%;
+    
+    --card: 215 28% 11%;
+    --card-foreground: 210 20% 98%;
+    
+    --popover: 215 28% 11%;
+    --popover-foreground: 210 20% 98%;
+    
+    --primary: 210 100% 50%;
+    --primary-foreground: 0 0% 100%;
+    --primary-hover: 210 100% 45%;
+    --primary-light: 210 40% 15%;
+    
+    --secondary: 215 16% 60%;
+    --secondary-foreground: 215 28% 11%;
+    
+    --muted: 215 20% 15%;
+    --muted-foreground: 215 16% 60%;
+    
+    --accent: 45 100% 60%;
+    --accent-foreground: 215 28% 11%;
+    
+    --destructive: 0 62% 45%;
+    --destructive-foreground: 0 0% 100%;
+    
+    --border: 215 20% 18%;
+    --input: 215 20% 18%;
+    --ring: 210 100% 50%;
+    
+    --sidebar-background: 240 5.9% 10%;
+    --sidebar-foreground: 240 4.8% 95.9%;
+    --sidebar-primary: 224.3 76.3% 48%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 240 3.7% 15.9%;
+    --sidebar-accent-foreground: 240 4.8% 95.9%;
+    --sidebar-border: 240 3.7% 15.9%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+  
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+@layer components {
+  .search-input {
+    @apply bg-card border-border focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all duration-200;
+  }
+  
+  .property-card {
+    @apply bg-card rounded-xl overflow-hidden transition-all duration-300;
+    box-shadow: var(--card-shadow);
+  }
+  
+  .property-card:hover {
+    box-shadow: var(--card-shadow-hover);
+    transform: translateY(-4px);
+  }
+  
+  .category-chip {
+    @apply px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 cursor-pointer;
+    @apply bg-primary-light text-primary hover:bg-primary hover:text-primary-foreground;
+  }
+  
+  .category-chip.active {
+    @apply bg-primary text-primary-foreground;
+  }
+  
+  .section-heading {
+    @apply text-2xl md:text-3xl font-bold text-foreground tracking-tight;
+  }
+  
+  .btn-hero {
+    @apply px-6 py-3 rounded-lg font-semibold text-base transition-all duration-200;
+    @apply bg-primary text-primary-foreground hover:bg-primary-hover;
+    @apply shadow-lg hover:shadow-xl hover:-translate-y-0.5;
+  }
+  
+  .btn-hero-outline {
+    @apply px-6 py-3 rounded-lg font-semibold text-base transition-all duration-200;
+    @apply bg-card/90 text-primary border-2 border-primary/20 backdrop-blur-sm;
+    @apply hover:bg-primary hover:text-primary-foreground hover:border-primary;
+  }
+  
+  .nav-link {
+    @apply text-muted-foreground hover:text-foreground font-medium transition-colors duration-200;
+  }
+  
+  .nav-link.active {
+    @apply text-primary;
+  }
+  
+  .glass-card {
+    @apply bg-card/80 backdrop-blur-xl border border-border/50 rounded-2xl;
+    box-shadow: var(--card-shadow);
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  
+  .animate-fade-in {
+    animation: fadeIn 0.5s ease-out forwards;
+  }
+  
+  .animate-slide-up {
+    animation: slideUp 0.6s ease-out forwards;
+  }
+  
+  .animate-scale-in {
+    animation: scaleIn 0.4s ease-out forwards;
+  }
+  
+  .stagger-1 { animation-delay: 0.1s; }
+  .stagger-2 { animation-delay: 0.2s; }
+  .stagger-3 { animation-delay: 0.3s; }
+  .stagger-4 { animation-delay: 0.4s; }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { 
+    opacity: 0; 
+    transform: translateY(20px); 
+  }
+  to { 
+    opacity: 1; 
+    transform: translateY(0); 
+  }
+}
+
+@keyframes scaleIn {
+  from { 
+    opacity: 0; 
+    transform: scale(0.95); 
+  }
+  to { 
+    opacity: 1; 
+    transform: scale(1); 
+  }
+}
