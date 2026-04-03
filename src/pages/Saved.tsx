@@ -1,4 +1,3 @@
-import { Layout } from "@/components/layout/Layout";
 import { Button } from "@/components/ui/button";
 import { Helmet } from "react-helmet-async";
 import { Link } from "react-router-dom";
@@ -32,12 +31,12 @@ export default function Saved() {
 
   if (authLoading) {
     return (
-      <Layout>
+      <>
         <div className="pt-32 text-center min-h-screen">
           <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4" />
           <p className="text-muted-foreground font-bold">Loading...</p>
         </div>
-      </Layout>
+      </>
     );
   }
 
@@ -47,7 +46,7 @@ export default function Saved() {
         <title>Saved Properties | KC Associates</title>
       </Helmet>
 
-      <Layout>
+      <>
         {/* Header */}
         <section className="bg-muted/30 border-b border-border pt-28 pb-12">
           <div className="container">
@@ -112,7 +111,7 @@ export default function Saved() {
             )}
           </div>
         </section>
-      </Layout>
+      </>
     </>
   );
 }

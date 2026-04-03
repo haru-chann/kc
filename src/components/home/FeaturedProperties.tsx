@@ -1,26 +1,17 @@
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
-import { PropertyCard, Property } from "@/components/property/PropertyCard";
+import { PropertyCard } from "@/components/property/PropertyCard";
+import { Property } from "@/types";
 import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
-import { db } from "@/lib/firebase";
-import { collection, query, where, getDocs } from "firebase/firestore";
 import { useQuery } from "@tanstack/react-query";
+
+import { getFeaturedProperties } from "@/lib/services/propertyService";
 
 export function FeaturedProperties() {
   const { data: properties = [], isLoading } = useQuery({
     queryKey: ["properties", "featured"],
-    queryFn: async () => {
-      const q = query(
-        collection(db, "properties"), 
-        where("status", "==", "approved"),
-        where("sponsored", "==", true)
-      );
-      const snapshot = await getDocs(q);
-      let fetched = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as any));
-      fetched.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
-      return fetched.slice(0, 6) as Property[];
-    }
+    queryFn: () => getFeaturedProperties(6),
   });
 
   if (isLoading) {

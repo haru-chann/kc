@@ -1,8 +1,18 @@
-import { Search, MapPin, Home, ChevronDown } from "lucide-react";
+import { Search, MapPin, Home, ChevronDown, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
+import { smartSearch, SearchResults } from "@/lib/utils/searchUtils";
+import { SearchDropdown } from "@/components/search/SearchDropdown";
+import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
+} from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 
 const propertyTypes = ["All", "Residential", "Commercial", "Land", "Rental"];
 const budgetRanges = [
@@ -20,17 +30,68 @@ export function HeroSection() {
   const [propertyType, setPropertyType] = useState("All");
   const [budget, setBudget] = useState("Any Budget");
   const [location, setLocation] = useState("");
+  const [suggestions, setSuggestions] = useState<any[]>([]);
+  const [locationSuggestions, setLocationSuggestions] = useState<string[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [showSuggestions, setShowSuggestions] = useState(false);
 
   const handleSearch = () => {
     const params = new URLSearchParams();
     params.set("type", activeTab);
     if (propertyType !== "All") params.set("category", propertyType.toLowerCase());
     if (location) params.set("q", location);
+    budgetMapping(params);
     navigate(`/listings?${params.toString()}`);
   };
 
+  const handleLocationClick = (loc: string) => {
+    const params = new URLSearchParams();
+    params.set("type", activeTab);
+    if (propertyType !== "All") params.set("category", propertyType.toLowerCase());
+    params.set("q", loc); // Search for the city/region
+    budgetMapping(params);
+    navigate(`/listings?${params.toString()}`);
+    setShowSuggestions(false);
+  };
+
+  const budgetMapping = (params: URLSearchParams) => {
+    if (budget === "Under ₹50 Lac") params.set("maxPrice", "5000000");
+    else if (budget === "₹50 Lac - 1 Cr") { params.set("minPrice", "5000000"); params.set("maxPrice", "10000000"); }
+    else if (budget === "₹1 Cr - 2 Cr") { params.set("minPrice", "10000000"); params.set("maxPrice", "20000000"); }
+    else if (budget === "₹2 Cr - 5 Cr") { params.set("minPrice", "20000000"); params.set("maxPrice", "50000000"); }
+    else if (budget === "Above ₹5 Cr") params.set("minPrice", "50000000");
+  };
+
+  // Live suggestions logic
+  useEffect(() => {
+    const timer = setTimeout(async () => {
+      if (location.trim().length >= 1) {
+        setIsSearching(true);
+        try {
+          const { fetchProperties } = await import("@/lib/services/propertyService");
+          // Fetch a larger batch to filter locally for better partial matching
+          const { properties: allFetched } = await fetchProperties("approved", "All", [], "Newest First");
+          
+          const results: SearchResults = smartSearch(location, allFetched);
+          setSuggestions(results.properties.slice(0, 5));
+          setLocationSuggestions(results.locations);
+          setShowSuggestions(true);
+        } catch (error) {
+          console.error("Quick search error:", error);
+        } finally {
+          setIsSearching(false);
+        }
+      } else {
+        setSuggestions([]);
+        setShowSuggestions(false);
+      }
+    }, 200);
+
+    return () => clearTimeout(timer);
+  }, [location, activeTab]);
+
   return (
-    <section className="relative min-h-[90vh] flex items-center overflow-hidden">
+    <section className="relative min-h-[90vh] flex items-center overflow-visible z-20">
       {/* Background */}
       <div className="absolute inset-0 bg-gradient-to-br from-primary via-primary to-primary-hover" />
       
@@ -64,18 +125,18 @@ export function HeroSection() {
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, delay: 0.1 }}
-            className="text-4xl md:text-5xl lg:text-6xl font-bold text-primary-foreground mb-6 leading-tight"
+            className="text-3xl xs:text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold text-primary-foreground mb-6 leading-[1.1] tracking-tight"
           >
             Find Your Perfect
             <br />
-            <span className="text-accent">Home</span> Today
+            <span className="text-accent underline decoration-accent/20 underline-offset-8">Home</span> Today
           </motion.h1>
 
           <motion.p 
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, delay: 0.2 }}
-            className="text-lg md:text-xl text-primary-foreground/80 mb-10 max-w-2xl mx-auto"
+            className="text-base sm:text-lg md:text-xl text-primary-foreground/80 mb-10 max-w-2xl mx-auto px-4"
           >
             Discover premium properties with VR tours, transparent pricing, 
             and expert guidance from KC Associates.
@@ -86,76 +147,108 @@ export function HeroSection() {
             initial={{ opacity: 0, y: 40, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ duration: 0.8, delay: 0.3, type: "spring", stiffness: 100 }}
-            className="glass-card p-2 max-w-3xl mx-auto"
+            className="glass-card p-1.5 max-w-3xl mx-auto relative z-50 backdrop-blur-lg shadow-xl border-white/20 will-change-transform"
           >
-            {/* Tabs */}
-            <div className="flex gap-1 mb-4 p-1 bg-muted rounded-lg w-fit mx-auto">
+            {/* Tabs - Sleek Glass Blue Highlight */}
+            <div className="flex gap-1 mb-3 p-1 bg-muted/40 rounded-xl w-fit mx-auto backdrop-blur-md">
               <button
                 onClick={() => setActiveTab("buy")}
-                className={`px-6 py-2 rounded-md text-sm font-medium transition-all ${
+                className={cn(
+                  "px-5 py-1.5 rounded-lg text-xs font-bold transition-all duration-300",
                   activeTab === "buy"
-                    ? "bg-card text-foreground shadow-sm"
+                    ? "bg-blue-600/10 text-blue-600 border border-blue-600/20 shadow-sm backdrop-blur-md"
                     : "text-muted-foreground hover:text-foreground"
-                }`}
+                )}
               >
                 Buy
               </button>
               <button
                 onClick={() => setActiveTab("rent")}
-                className={`px-6 py-2 rounded-md text-sm font-medium transition-all ${
+                className={cn(
+                  "px-5 py-1.5 rounded-lg text-xs font-bold transition-all duration-300",
                   activeTab === "rent"
-                    ? "bg-card text-foreground shadow-sm"
+                    ? "bg-blue-600/10 text-blue-600 border border-blue-600/20 shadow-sm backdrop-blur-md"
                     : "text-muted-foreground hover:text-foreground"
-                }`}
+                )}
               >
                 Rent
               </button>
             </div>
 
-            {/* Search Fields */}
-            <div className="flex flex-col md:flex-row gap-3 p-2">
-              <div className="flex-1 relative">
-                <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+            {/* Search Fields - Compact & Precise */}
+            <div className="flex flex-col md:flex-row gap-2">
+              <div className="flex-1 relative group">
+                <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-primary transition-transform group-hover:scale-110" />
                 <input
                   type="text"
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+                  onFocus={() => location.length >= 1 && setShowSuggestions(true)}
+                  onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
                   placeholder="Enter location, city, or area"
-                  className="w-full pl-10 pr-4 py-3 bg-muted border-0 rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  className="w-full pl-10 pr-12 h-12 bg-muted/50 border border-transparent hover:border-primary/10 rounded-xl text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-4 focus:ring-primary/5 text-sm transition-all"
+                />
+
+                {location && (
+                  <button 
+                    onClick={() => {
+                      setLocation("");
+                      setShowSuggestions(false);
+                    }}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 p-2 hover:bg-background rounded-full transition-colors text-muted-foreground hover:text-foreground"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+                
+                {/* Suggestions Overlay */}
+                <SearchDropdown
+                  isVisible={showSuggestions}
+                  suggestions={suggestions}
+                  locations={locationSuggestions}
+                  query={location}
+                  isLoading={isSearching}
+                  onSuggestionClick={(p) => {
+                    navigate(`/listing/${p.id}`);
+                    setShowSuggestions(false);
+                  }}
+                  onLocationClick={handleLocationClick}
                 />
               </div>
 
-              <div className="relative md:w-44">
-                <Home className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-                <select
-                  value={propertyType}
-                  onChange={(e) => setPropertyType(e.target.value)}
-                  className="w-full pl-10 pr-8 py-3 bg-muted border-0 rounded-lg text-foreground appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/20"
-                >
-                  {propertyTypes.map((type) => (
-                    <option key={type} value={type}>{type}</option>
-                  ))}
-                </select>
-                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+              <div className="grid grid-cols-2 md:contents gap-2">
+                <div className="relative">
+                  <Select value={propertyType} onValueChange={setPropertyType}>
+                    <SelectTrigger className="w-full h-12 px-9 bg-muted/50 border-transparent rounded-xl focus:ring-primary/5 text-xs font-bold transition-all hover:bg-muted">
+                      <Home className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-primary" />
+                      <SelectValue placeholder="Type" />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-xl border-border/50 shadow-2xl p-1">
+                      {propertyTypes.map((type) => (
+                        <SelectItem key={type} value={type} className="rounded-lg py-2.5 text-xs font-medium">{type}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="relative">
+                  <Select value={budget} onValueChange={setBudget}>
+                    <SelectTrigger className="w-full h-12 bg-muted/50 border-transparent rounded-xl focus:ring-primary/5 text-xs font-bold transition-all hover:bg-muted">
+                      <SelectValue placeholder="Budget" />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-xl border-border/50 shadow-2xl p-1">
+                      {budgetRanges.map((range) => (
+                        <SelectItem key={range} value={range} className="rounded-lg py-2.5 text-xs font-medium">{range}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
 
-              <div className="relative md:w-44">
-                <select
-                  value={budget}
-                  onChange={(e) => setBudget(e.target.value)}
-                  className="w-full px-4 py-3 bg-muted border-0 rounded-lg text-foreground appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/20"
-                >
-                  {budgetRanges.map((range) => (
-                    <option key={range} value={range}>{range}</option>
-                  ))}
-                </select>
-                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
-              </div>
-
-              <Button className="btn-hero md:px-8" onClick={handleSearch}>
-                <Search className="w-5 h-5 md:mr-2" />
-                <span className="hidden md:inline">Search</span>
+              <Button className="h-12 md:px-8 rounded-xl font-black shadow-lg shadow-primary/20 bg-primary hover:bg-primary/95 text-white transition-all active:scale-95 flex items-center justify-center gap-2 text-xs uppercase tracking-widest" onClick={handleSearch}>
+                <Search className="w-4 h-4 flex-shrink-0" />
+                <span>Search</span>
               </Button>
             </div>
           </motion.div>

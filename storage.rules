@@ -5,15 +5,27 @@ service firebase.storage {
       return request.auth != null && request.auth.token.admin == true;
     }
 
-    // Property Images & Thumbnails — logged-in users can upload, public read
-    match /properties/{allPaths=**} {
+    // Structured Property Images & Thumbnails
+    match /properties/{userId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.uid == userId;
+      allow delete: if isAdmin() || (request.auth != null && request.auth.uid == userId);
+    }
+    // Legacy support for old flat properties
+    match /properties/{fileName} {
       allow read: if true;
       allow write: if request.auth != null;
       allow delete: if isAdmin();
     }
 
-    // VR Tours (underscore path — matches ListProperty.tsx code)
-    match /vr_tours/{allPaths=**} {
+    // VR Tours Structured
+    match /vr_tours/{userId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.uid == userId;
+      allow delete: if isAdmin() || (request.auth != null && request.auth.uid == userId);
+    }
+    // Legacy support for flat VR tours
+    match /vr_tours/{fileName} {
       allow read: if true;
       allow write: if request.auth != null;
       allow delete: if isAdmin();

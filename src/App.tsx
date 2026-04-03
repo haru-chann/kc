@@ -21,11 +21,11 @@ const Saved         = lazy(() => import("./pages/Saved"));
 const Privacy       = lazy(() => import("./pages/Privacy"));
 const Terms         = lazy(() => import("./pages/Terms"));
 const Profile       = lazy(() => import("./pages/Profile"));
+const EditProperty  = lazy(() => import("./pages/EditProperty"));
 
 // Auth pages (only needed when not logged in)
 const Login          = lazy(() => import("./pages/auth/Login"));
 const Register       = lazy(() => import("./pages/auth/Register"));
-const ForgotPassword = lazy(() => import("./pages/auth/ForgotPassword"));
 
 // Admin pages (only needed for admins — heaviest bundle)
 const AdminLayout     = lazy(() => import("./pages/admin/AdminLayout"));
@@ -33,12 +33,17 @@ const AdminDashboard  = lazy(() => import("./pages/admin/AdminDashboard"));
 const AdminProperties = lazy(() => import("./pages/admin/AdminProperties"));
 const AdminContacts   = lazy(() => import("./pages/admin/AdminContacts"));
 const AdminInquiries  = lazy(() => import("./pages/admin/AdminInquiries"));
+const AdminNotifications = lazy(() => import("./pages/admin/AdminNotifications"));
 const AdminSettings   = lazy(() => import("./pages/admin/AdminSettings"));
 
 // Route Guards
 import { AdminRoute }          from "./components/layout/AdminRoute";
 import { ProtectedRoute }      from "./components/layout/ProtectedRoute";
 import { UnauthenticatedRoute } from "./components/layout/UnauthenticatedRoute";
+import { ErrorBoundary }       from "./components/ErrorBoundary";
+import { Layout }              from "./components/layout/Layout";
+import ScrollToTop           from "./components/layout/ScrollToTop";
+import { SecurityShield }    from "./components/layout/SecurityShield";
 
 // Global page skeleton fallback for Suspense
 const PageSkeleton = () => (
@@ -54,10 +59,10 @@ const PageSkeleton = () => (
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 5 * 60 * 1000,   // 5 min — don't refetch on navigation
-      gcTime: 10 * 60 * 1000,     // 10 min — keep cache alive
-      retry: 1,                    // don't retry 3x on errors (causes 15s delays)
-      refetchOnWindowFocus: false, // prevent refetch when tab regains focus
+      staleTime: 5 * 60 * 1000,
+      gcTime: 10 * 60 * 1000,
+      retry: false, // Immediately fail on database errors to avoid 30-second freezing
+      refetchOnWindowFocus: false,
     },
   },
 });
@@ -70,48 +75,56 @@ const App = () => (
           <Toaster />
           <Sonner />
           <BrowserRouter>
+            <ScrollToTop />
+            <SecurityShield />
             <Suspense fallback={<PageSkeleton />}>
-              <Routes>
-                {/* ─── Public Routes (eagerly loaded) ─── */}
-                <Route path="/"          element={<Index />} />
-                <Route path="/listings"  element={<Listings />} />
+              <ErrorBoundary>
+                <Routes>
+                  {/* ─── Routes with Main Layout ─── */}
+                  <Route element={<Layout />}>
+                    {/* ─── Public Routes (eagerly loaded) ─── */}
+                    <Route path="/"          element={<Index />} />
+                    <Route path="/listings"  element={<Listings />} />
 
-                {/* ─── Public Routes (lazy) ─── */}
-                <Route path="/listing/:id"   element={<PropertyDetail />} />
-                <Route path="/contact"       element={<Contact />} />
-                <Route path="/about"         element={<About />} />
-                <Route path="/list-property" element={<ListProperty />} />
-                <Route path="/saved"         element={<Saved />} />
-                <Route path="/privacy"       element={<Privacy />} />
-                <Route path="/terms"         element={<Terms />} />
+                    {/* ─── Public Routes (lazy) ─── */}
+                    <Route path="/listing/:id"   element={<PropertyDetail />} />
+                    <Route path="/contact"       element={<Contact />} />
+                    <Route path="/about"         element={<About />} />
+                    <Route path="/list-property" element={<ListProperty />} />
+                    <Route path="/saved"         element={<Saved />} />
+                    <Route path="/privacy"       element={<Privacy />} />
+                    <Route path="/terms"         element={<Terms />} />
 
-                {/* ─── Auth Routes (guests only) ─── */}
-                <Route element={<UnauthenticatedRoute />}>
-                  <Route path="/auth/login"          element={<Login />} />
-                  <Route path="/auth/register"       element={<Register />} />
-                  <Route path="/auth/forgot-password" element={<ForgotPassword />} />
-                </Route>
-
-                {/* ─── Protected User Routes ─── */}
-                <Route element={<ProtectedRoute />}>
-                  <Route path="/profile" element={<Profile />} />
-                </Route>
-
-                {/* ─── Admin Routes ─── */}
-                <Route path="/admin" element={<AdminRoute />}>
-                  <Route element={<AdminLayout />}>
-                    <Route index                   element={<AdminDashboard />} />
-                    <Route path="properties"       element={<AdminProperties />} />
-                    <Route path="inquiries"        element={<AdminInquiries />} />
-                    <Route path="contacts"         element={<AdminContacts />} />
-                    <Route path="settings"         element={<AdminSettings />} />
-                    <Route path="*"                element={<Navigate to="/admin" replace />} />
+                    {/* ─── Protected User Routes ─── */}
+                    <Route element={<ProtectedRoute />}>
+                      <Route path="/profile" element={<Profile />} />
+                      <Route path="/edit-property/:id" element={<EditProperty />} />
+                    </Route>
                   </Route>
-                </Route>
 
-                {/* ─── Global 404 ─── */}
-                <Route path="*" element={<NotFound />} />
-              </Routes>
+                  {/* ─── Auth Routes (guests only) ─── */}
+                  <Route element={<UnauthenticatedRoute />}>
+                    <Route path="/auth/login"          element={<Login />} />
+                    <Route path="/auth/register"       element={<Register />} />
+                  </Route>
+
+                  {/* ─── Admin Routes ─── */}
+                  <Route path="/admin" element={<AdminRoute />}>
+                    <Route element={<AdminLayout />}>
+                      <Route index                   element={<AdminDashboard />} />
+                      <Route path="properties"       element={<AdminProperties />} />
+                      <Route path="inquiries"        element={<AdminInquiries />} />
+                      <Route path="notifications"    element={<AdminNotifications />} />
+                      <Route path="contacts"         element={<AdminContacts />} />
+                      <Route path="settings"         element={<AdminSettings />} />
+                      <Route path="*"                element={<Navigate to="/admin" replace />} />
+                    </Route>
+                  </Route>
+
+                  {/* ─── Global 404 ─── */}
+                  <Route path="*" element={<NotFound />} />
+                </Routes>
+              </ErrorBoundary>
             </Suspense>
           </BrowserRouter>
         </TooltipProvider>

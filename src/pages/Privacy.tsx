@@ -1,4 +1,3 @@
-import { Layout } from "@/components/layout/Layout";
 import { Helmet } from "react-helmet-async";
 
 export default function Privacy() {
@@ -9,7 +8,7 @@ export default function Privacy() {
         <meta name="description" content="KC Associates privacy policy - Learn how we collect, use, and protect your personal information." />
       </Helmet>
 
-      <Layout>
+      <>
         <section className="bg-muted pt-28 pb-12">
           <div className="container">
             <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-2">
@@ -96,7 +95,7 @@ export default function Privacy() {
             </div>
           </div>
         </section>
-      </Layout>
+      </>
     </>
   );
 }

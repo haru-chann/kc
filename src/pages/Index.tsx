@@ -1,8 +1,6 @@
-import { Layout } from "@/components/layout/Layout";
 import { HeroSection } from "@/components/home/HeroSection";
 import { CategorySection } from "@/components/home/CategorySection";
 import { SponsoredBanner } from "@/components/home/SponsoredBanner";
-import { FeaturedProperties } from "@/components/home/FeaturedProperties";
 import { LocationProperties } from "@/components/home/LocationProperties";
 import { CTASection } from "@/components/home/CTASection";
 import { Helmet } from "react-helmet-async";
@@ -21,14 +19,13 @@ const Index = () => {
         <meta property="og:type" content="website" />
       </Helmet>
       
-      <Layout>
+      <>
         <HeroSection />
         <SponsoredBanner />
         <CategorySection />
         <LocationProperties />
-        <FeaturedProperties />
         <CTASection />
-      </Layout>
+      </>
     </>
   );
 };

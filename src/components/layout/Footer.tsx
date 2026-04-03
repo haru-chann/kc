@@ -1,9 +1,9 @@
 import { Link } from "react-router-dom";
 import { Phone, Mail, MapPin } from "lucide-react";
 import { motion } from "framer-motion";
-import { useState, useEffect } from "react";
 import { db } from "@/lib/firebase";
 import { doc, getDoc, getDocFromCache } from "firebase/firestore";
+import { useQuery } from "@tanstack/react-query";
 const footerLinks = {
   properties: [
     { label: "Residential", href: "/listings?category=residential" },
@@ -24,39 +24,40 @@ const footerLinks = {
 };
 
 export function Footer() {
-  const [settings, setSettings] = useState({
+  const fallbackSettings = {
     email: "info@kcassociates.in",
     phone: "+91 98765 43210",
     address: "123 Real Estate Avenue, Mumbai, MH 400001"
-  });
+  };
 
-  useEffect(() => {
-    const fetchSettings = async () => {
+  const { data: settings = fallbackSettings } = useQuery({
+    queryKey: ["site_settings", "global"],
+    staleTime: 1000 * 60 * 60 * 24, // 24 hours cache (rarely changes)
+    queryFn: async () => {
+      const docRef = doc(db, "site_settings", "global");
       try {
-        const docRef = doc(db, "site_settings", "global");
-        try {
-          const docSnap = await getDoc(docRef);
-          if (docSnap.exists()) {
-            setSettings(docSnap.data() as any);
-          }
-        } catch (networkError) {
-          console.warn("Footer settings fetch offline, falling back to cache...");
-          const cacheSnap = await getDocFromCache(docRef);
-          if (cacheSnap.exists()) {
-            setSettings(cacheSnap.data() as any);
-          }
+        const docSnap = await getDoc(docRef);
+        if (docSnap.exists()) {
+          return docSnap.data() as typeof fallbackSettings;
         }
       } catch (error) {
-        console.error("Failed to fetch settings:", error);
+        console.warn("Footer settings fetch offline, falling back to cache...");
+        try {
+          const cacheSnap = await getDocFromCache(docRef);
+          if (cacheSnap.exists()) {
+            return cacheSnap.data() as typeof fallbackSettings;
+          }
+        } catch (cacheError) {}
       }
-    };
-    fetchSettings();
-  }, []);
+      return fallbackSettings;
+    }
+  });
 
   return (
-    <footer className="bg-foreground text-primary-foreground">
-      <div className="container py-12 md:py-16">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12">
+    <footer className="relative bg-foreground text-primary-foreground overflow-hidden">
+      <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary/0 via-primary/50 to-primary/0" />
+      <div className="container py-16 md:py-24">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 md:gap-12">
           {/* Brand */}
           <div className="space-y-4">
             <Link to="/" className="flex items-center gap-2">
@@ -120,13 +121,13 @@ export function Footer() {
         </div>
 
         {/* Bottom */}
-        <div className="mt-12 pt-8 border-t border-primary-foreground/10 flex flex-col md:flex-row items-center justify-between gap-4">
-          <p className="text-sm text-primary-foreground/60">
+        <div className="mt-16 pt-8 border-t border-primary-foreground/10 flex flex-col md:flex-row items-center justify-between gap-6">
+          <p className="text-sm text-primary-foreground/60 text-center md:text-left order-2 md:order-1">
             © {new Date().getFullYear()} KC Associates. All rights reserved.
           </p>
-          <div className="flex items-center gap-6">
+          <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-4 order-1 md:order-2">
             {footerLinks.legal.map((link) => (
-              <Link key={link.href} to={link.href} className="text-sm text-primary-foreground/60 hover:text-primary-foreground transition-colors">
+              <Link key={link.href} to={link.href} className="text-sm text-primary-foreground/60 hover:text-primary-foreground transition-colors font-medium whitespace-nowrap">
                 {link.label}
               </Link>
             ))}

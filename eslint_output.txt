@@ -1,0 +1,14 @@
+
+D:\Web\kc-estates-hub\src\pages\ListProperty.tsx
+   73:13   error  Empty block statement                                    no-empty
+  112:124  error  Unnecessary escape character: \-                         no-useless-escape
+  119:11   error  'thumbnailUrl' is never reassigned. Use 'const' instead  prefer-const
+  130:123  error  Unnecessary escape character: \-                         no-useless-escape
+  149:21   error  Unexpected any. Specify a different type                 @typescript-eslint/no-explicit-any
+  172:57   error  Unexpected any. Specify a different type                 @typescript-eslint/no-explicit-any
+  449:163  error  Unexpected any. Specify a different type                 @typescript-eslint/no-explicit-any
+  501:74   error  Unexpected any. Specify a different type                 @typescript-eslint/no-explicit-any
+
+✖ 8 problems (8 errors, 0 warnings)
+  1 error and 0 warnings potentially fixable with the `--fix` option.
+

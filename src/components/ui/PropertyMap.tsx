@@ -34,6 +34,11 @@ function LocationMarker({ location, setLocation, isInteractive }: any) {
 export function PropertyMap({ location: initialLocation, address, isInteractive = false, onLocationSelect }: PropertyMapProps) {
   const [location, setLocation] = useState<{ lat: number; lng: number } | null>(initialLocation || null);
   const [isGeocoding, setIsGeocoding] = useState<boolean>(!initialLocation && !!address);
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   useEffect(() => {
     if (initialLocation) {
@@ -66,7 +71,7 @@ export function PropertyMap({ location: initialLocation, address, isInteractive 
     if (onLocationSelect) onLocationSelect(newLoc.lat, newLoc.lng);
   };
 
-  if (isGeocoding) {
+  if (!isMounted || isGeocoding) {
     return (
       <div className="w-full h-full bg-muted flex items-center justify-center border border-border rounded-xl">
         <MapPin className="w-6 h-6 animate-bounce text-primary/50" />

@@ -10,7 +10,9 @@ import {
   Menu,
   X,
   CalendarCheck,
-  ShieldCheck
+  ShieldCheck,
+  Home,
+  Inbox
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -19,9 +21,10 @@ const sidebarLinks = [
   { href: "/admin", icon: BarChart3, label: "Dashboard" },
   { href: "/admin/properties", icon: Building, label: "Properties" },
   { href: "/admin/inquiries", icon: CalendarCheck, label: "Visit Inquiries" },
+  { href: "/admin/notifications", icon: Inbox, label: "Notifications" },
   { href: "/admin/contacts", icon: Users, label: "Leads & Contacts" },
   { href: "/admin/settings", icon: Settings, label: "Site Settings" },
-  { href: "/admin-setup", icon: ShieldCheck, label: "Setup & Diagnosis" },
+  { href: "/", icon: Home, label: "View Website" },
 ];
 
 export default function AdminLayout() {
@@ -50,7 +53,7 @@ export default function AdminLayout() {
       {/* Nav Links */}
       <nav className="flex-1 py-6 px-4 space-y-2 overflow-y-auto">
         {sidebarLinks.map((link) => {
-          const isActive = location.pathname === link.href || (location.pathname.startsWith(link.href) && link.href !== "/admin");
+          const isActive = link.href !== "/" && (location.pathname === link.href || (location.pathname.startsWith(link.href) && link.href !== "/admin"));
           return (
             <Link
               key={link.href}

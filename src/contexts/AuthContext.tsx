@@ -11,13 +11,15 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import { onAuthStateChanged, User, signOut as firebaseSignOut } from "firebase/auth";
 import { auth, db } from "@/lib/firebase";
-import { doc, getDoc } from "firebase/firestore";
+import { doc, getDoc, collection, onSnapshot } from "firebase/firestore";
 
 interface AuthContextType {
   user: User | null;
   userData: any | null;
   isAdmin: boolean;
   loading: boolean;
+  firebaseReady: boolean;
+  savedPropertyIds: string[];
   signOut: () => Promise<void>;
 }
 
@@ -41,7 +43,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   });
   // loading is false immediately if we already have a user from persistence
   const [loading, setLoading] = useState(!initialUser);
+  // firebaseReady: true once onAuthStateChanged has emitted at least once.
+  // Downstream queries gate on this to avoid firing before auth resolves.
+  const [firebaseReady, setFirebaseReady] = useState(!!initialUser);
+  const [savedPropertyIds, setSavedPropertyIds] = useState<string[]>([]);
   const resolvedRef = useRef(false);
+
+  useEffect(() => {
+    if (!user) {
+      setSavedPropertyIds([]);
+      return;
+    }
+    const unsub = onSnapshot(collection(db, "users", user.uid, "savedProperties"), (snap) => {
+      setSavedPropertyIds(snap.docs.map(d => d.id));
+    });
+    return () => unsub();
+  }, [user]);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
@@ -52,6 +69,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setIsAdmin(false);
         setUserData(null);
         sessionStorage.removeItem(ADMIN_CACHE_KEY);
+        setFirebaseReady(true);
         setLoading(false);
         return;
       }
@@ -63,31 +81,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      // First resolution this session: fetch claims + user data in parallel
+      // First resolution this session: fetch claims immediately
       try {
-        const [tokenResult, userSnap] = await Promise.allSettled([
-          // Force refresh ONLY on first resolution of this session
-          currentUser.getIdTokenResult(!resolvedRef.current),
-          getDoc(doc(db, "users", currentUser.uid)),
-        ]);
-
-        const adminClaim =
-          tokenResult.status === "fulfilled"
-            ? !!tokenResult.value.claims.admin
-            : false;
-
+        const tokenResult = await currentUser.getIdTokenResult(!resolvedRef.current);
+        const adminClaim = !!tokenResult.claims.admin;
+        
         setIsAdmin(adminClaim);
         sessionStorage.setItem(ADMIN_CACHE_KEY, String(adminClaim));
+        
+        // Unblock UI immediately after resolving admin claim
+        resolvedRef.current = true;
+        setFirebaseReady(true);
+        setLoading(false);
 
-        if (userSnap.status === "fulfilled" && userSnap.value.exists()) {
-          setUserData(userSnap.value.data());
-        }
+        // Fetch remaining user data asynchronously without blocking
+        getDoc(doc(db, "users", currentUser.uid))
+          .then(userSnap => {
+            if (userSnap.exists()) {
+              setUserData(userSnap.data());
+            }
+          })
+          .catch(err => console.error("[Auth] User data fetch error:", err));
+
       } catch (err) {
         console.error("[Auth] Resolution error:", err);
+        resolvedRef.current = true;
+        setFirebaseReady(true);
+        setLoading(false);
       }
-
-      resolvedRef.current = true;
-      setLoading(false);
     });
 
     return () => unsubscribe();
@@ -100,7 +121,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, userData, isAdmin, loading, signOut }}>
+    <AuthContext.Provider value={{ user, userData, isAdmin, loading, firebaseReady, savedPropertyIds, signOut }}>
       {children}
     </AuthContext.Provider>
   );

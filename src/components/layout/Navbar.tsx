@@ -14,11 +14,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { NotificationInbox } from "./NotificationInbox";
 
 const navLinks = [
   { label: "Home", href: "/" },
   { label: "Explore Properties", href: "/listings" },
-  { label: "New Projects", href: "/listings?sort=newest" },
   { label: "About Us", href: "/about" },
   { label: "List Property", href: "/list-property" },
 ];
@@ -30,8 +30,22 @@ export function Navbar() {
   const location = useLocation();
   const isHome = location.pathname === "/";
 
+  // Auto-close menu on path change
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 50);
+    setIsOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    let ticking = false;
+    const onScroll = () => {
+      if (!ticking) {
+        window.requestAnimationFrame(() => {
+          setScrolled(window.scrollY > 50);
+          ticking = false;
+        });
+        ticking = true;
+      }
+    };
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
@@ -71,19 +85,25 @@ export function Navbar() {
 
           {/* Desktop Navigation */}
           <div className="hidden lg:flex items-center gap-8">
-            {navLinks.map((link) => (
-              <Link
-                key={link.href}
-                to={link.href}
-                className={cn(
-                  "font-medium transition-colors relative py-1",
-                  showSolid ? "text-muted-foreground hover:text-primary" : "text-primary-foreground/90 hover:text-primary-foreground",
-                  "after:absolute after:bottom-0 after:left-0 after:w-full after:h-0.5 after:bg-primary after:scale-x-0 after:origin-right after:transition-transform hover:after:scale-x-100 hover:after:origin-left"
-                )}
-              >
-                {link.label}
-              </Link>
-            ))}
+            {navLinks.map((link) => {
+              const isActive = link.href === "/" ? location.pathname === "/" : location.pathname.startsWith(link.href);
+              return (
+                <Link
+                  key={link.href}
+                  to={link.href}
+                  className={cn(
+                    "font-medium transition-colors relative py-1",
+                    isActive
+                      ? (showSolid ? "text-primary font-bold" : "text-primary-foreground font-bold underline decoration-accent decoration-2 underline-offset-8")
+                      : (showSolid ? "text-muted-foreground hover:text-primary" : "text-primary-foreground/90 hover:text-primary-foreground"),
+                    "after:absolute after:bottom-0 after:left-0 after:w-full after:h-0.5 after:bg-primary after:scale-x-0 after:origin-right after:transition-transform hover:after:scale-x-100 hover:after:origin-left",
+                    isActive && "after:scale-x-100 after:origin-left"
+                  )}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
           </div>
 
           {/* Desktop Actions */}
@@ -98,6 +118,10 @@ export function Navbar() {
               <Phone className="w-4 h-4" />
               <span>Contact</span>
             </Link>
+            
+            {user && (
+              <NotificationInbox showSolid={showSolid} />
+            )}
             {user ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -174,96 +198,124 @@ export function Navbar() {
           </div>
 
           {/* Mobile Menu Button */}
-          <button
-            onClick={() => setIsOpen(!isOpen)}
-            className={cn(
-              "lg:hidden p-2 rounded-lg transition-colors",
-              showSolid
-                ? "text-foreground hover:bg-muted"
-                : "text-primary-foreground hover:bg-primary-foreground/10"
-            )}
-          >
-            {isOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-          </button>
+          <div className="lg:hidden flex items-center gap-3">
+            {user && <NotificationInbox showSolid={showSolid} />}
+            <button
+              onClick={() => setIsOpen(!isOpen)}
+              className={cn(
+                "w-11 h-11 flex items-center justify-center rounded-xl transition-all duration-300",
+                showSolid
+                  ? "text-foreground hover:bg-muted"
+                  : "text-primary-foreground hover:bg-primary-foreground/10",
+                isOpen && "bg-primary/10 text-primary rotate-90"
+              )}
+              aria-label={isOpen ? "Close menu" : "Open menu"}
+            >
+              {isOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            </button>
+          </div>
         </nav>
 
-        {/* Mobile Menu */}
         <AnimatePresence>
           {isOpen && (
             <motion.div 
-              className="lg:hidden bg-card border-t border-border overflow-hidden"
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: "auto", opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.3, ease: "easeInOut" }}
+              className="lg:hidden fixed top-[72px] right-4 left-4 sm:left-auto sm:w-[280px] bg-card border border-border shadow-2xl rounded-3xl overflow-hidden z-[100] max-h-[calc(100vh-100px)] flex flex-col"
+              initial={{ opacity: 0, scale: 0.95, y: -20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: -20 }}
+              transition={{ duration: 0.2, ease: "easeOut" }}
             >
-              <div className="py-4 space-y-2">
-                {navLinks.map((link) => (
-                  <Link
-                    key={link.href}
-                    to={link.href}
-                    onClick={() => setIsOpen(false)}
-                    className="block px-4 py-3 text-foreground hover:bg-muted rounded-lg transition-colors"
-                  >
-                    {link.label}
-                  </Link>
-                ))}
-              <Link
-                  to="/contact"
-                  onClick={() => setIsOpen(false)}
-                  className="block px-4 py-3 text-foreground hover:bg-muted rounded-lg transition-colors"
-                >
-                  Contact
-                </Link>
-                <Link
-                  to="/saved"
-                  onClick={() => setIsOpen(false)}
-                  className="block px-4 py-3 text-foreground hover:bg-muted rounded-lg transition-colors"
-                >
-                  Saved Properties
-                </Link>
-                {user ? (
-                  <div className="pt-4 px-4 space-y-3 border-t border-border">
-                    <div className="flex items-center gap-3 mb-4">
-                      <Avatar className="h-10 w-10 border border-primary/20">
-                        <AvatarFallback className="bg-primary/10 text-primary font-bold">
+              <div className="flex flex-col overflow-y-auto">
+                {/* User Profile Info - Google Style */}
+                {user && (
+                  <div className="px-6 py-5 bg-muted/20 border-b border-border">
+                    <div className="flex items-center gap-4">
+                      <Avatar className="h-12 w-12 border-2 border-primary/10 bg-primary/5">
+                        <AvatarImage src={user.photoURL || ""} className="object-cover" />
+                        <AvatarFallback className="bg-primary text-white font-bold text-lg">
                           {(userData?.name || user.displayName || user.email || "U").charAt(0).toUpperCase()}
                         </AvatarFallback>
                       </Avatar>
-                      <div>
-                        <p className="text-sm font-medium text-foreground">{userData?.name || "User"}</p>
-                        <p className="text-xs text-muted-foreground">{user.email}</p>
+                      <div className="flex flex-col overflow-hidden">
+                        <p className="text-sm font-black text-foreground leading-tight truncate">{userData?.name || user.displayName || "User"}</p>
+                        <p className="text-[10px] text-muted-foreground truncate">{user.email}</p>
                       </div>
                     </div>
-                    <Link to="/profile" onClick={() => setIsOpen(false)}>
-                      <Button variant="outline" className="w-full justify-start">
-                        <User className="w-4 h-4 mr-2" />
-                        My Profile
-                      </Button>
-                    </Link>
-                    {isAdmin && (
-                      <Link to="/admin" onClick={() => setIsOpen(false)}>
-                        <Button variant="outline" className="w-full justify-start text-primary">
-                          <LayoutDashboard className="w-4 h-4 mr-2" />
-                          Admin Dashboard
-                        </Button>
-                      </Link>
-                    )}
-                    <Button variant="destructive" className="w-full justify-start mt-2" onClick={() => { signOut(); setIsOpen(false); }}>
-                      <LogOut className="w-4 h-4 mr-2" />
-                      Log out
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="pt-4 px-4 space-y-3 border-t border-border">
-                    <Link to="/auth/login" onClick={() => setIsOpen(false)}>
-                      <Button className="w-full">
-                        <User className="w-4 h-4 mr-2" />
-                        Login / Register
-                      </Button>
-                    </Link>
                   </div>
                 )}
+
+                {/* Main Nav Links - Floating List */}
+                <div className="p-3 space-y-1">
+                  {navLinks.map((link) => {
+                    const isActive = location.pathname === link.href || (link.href !== "/" && location.pathname.startsWith(link.href));
+                    return (
+                      <Link
+                        key={link.href}
+                        to={link.href}
+                        className={cn(
+                          "flex items-center px-4 py-3 rounded-2xl transition-all duration-200 text-sm font-medium",
+                          isActive
+                            ? "bg-blue-600/10 text-blue-600 border border-blue-600/10 font-bold"
+                            : "text-foreground hover:bg-muted"
+                        )}
+                      >
+                        {link.label}
+                      </Link>
+                    );
+                  })}
+                </div>
+
+                <div className="h-px bg-border mx-6 opacity-30" />
+
+                {/* Account Links */}
+                <div className="p-3 space-y-1">
+                  <Link
+                    to="/contact"
+                    className="flex items-center px-4 py-3 rounded-2xl text-sm font-medium text-foreground hover:bg-muted transition-colors"
+                  >
+                    Contact Us
+                  </Link>
+                  <Link
+                    to="/saved"
+                    className="flex items-center px-4 py-3 rounded-2xl text-sm font-medium text-foreground hover:bg-muted transition-colors"
+                  >
+                    Saved Properties
+                  </Link>
+                  {user && (
+                    <>
+                      <Link to="/profile" className="flex items-center px-4 py-3 rounded-2xl text-sm font-medium text-foreground hover:bg-muted transition-colors">
+                        My Profile
+                      </Link>
+                      {isAdmin && (
+                        <Link to="/admin" className="flex items-center px-4 py-3 rounded-2xl text-sm font-bold text-blue-600 hover:bg-blue-600/5 transition-colors">
+                          Admin Panel
+                        </Link>
+                      )}
+                    </>
+                  )}
+                </div>
+
+                {/* Footer Section */}
+                <div className="p-4 mt-auto border-t border-border bg-muted/10">
+                  {user ? (
+                    <Button 
+                      variant="outline" 
+                      className="w-full h-11 rounded-2xl font-bold border-destructive/20 text-destructive hover:bg-destructive/5 gap-2 transition-all" 
+                      onClick={() => signOut()}
+                    >
+                      <LogOut className="w-4 h-4" />
+                      Sign Out
+                    </Button>
+                  ) : (
+                    <Link to="/auth/login">
+                      <Button className="w-full h-11 rounded-2xl font-bold shadow-lg shadow-primary/20 flex items-center justify-center gap-2">
+                        <User className="w-4 h-4" />
+                        Log in / Register
+                      </Button>
+                    </Link>
+                  )}
+                  <p className="text-center text-[9px] text-muted-foreground mt-3 font-medium opacity-50 uppercase tracking-tighter">KC Estates Hub © 2026</p>
+                </div>
               </div>
             </motion.div>
           )}

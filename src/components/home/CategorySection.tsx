@@ -44,7 +44,7 @@ export function CategorySection() {
         </motion.div>
 
         <motion.div 
-          className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 md:gap-6"
+          className="grid grid-cols-2 xs:grid-cols-3 lg:grid-cols-3 gap-6 md:gap-8 max-w-5xl mx-auto"
           variants={containerVariants}
           initial="hidden"
           whileInView="visible"
@@ -54,15 +54,15 @@ export function CategorySection() {
             <motion.div key={category.name} variants={itemVariants}>
               <Link
                 to={category.href}
-                className="group property-card p-6 text-center block hover:border-primary/20"
+                className="group property-card p-4 sm:p-6 text-center block hover:border-primary/20 h-full transition-all"
               >
-                <div className={`w-14 h-14 rounded-2xl ${category.color} flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform duration-300`}>
-                  <category.icon className="w-7 h-7" />
+                <div className={`w-12 h-12 sm:w-14 sm:h-14 rounded-2xl ${category.color} flex items-center justify-center mx-auto mb-3 sm:mb-4 group-hover:scale-110 transition-transform duration-300 shadow-sm`}>
+                  <category.icon className="w-6 h-6 sm:w-7 sm:h-7" />
                 </div>
-                <h3 className="font-semibold text-foreground mb-1 group-hover:text-primary transition-colors">
+                <h3 className="font-bold text-[11px] sm:text-xs md:text-sm text-foreground mb-1 group-hover:text-primary transition-colors leading-tight">
                   {category.name}
                 </h3>
-                <p className="text-xs text-muted-foreground line-clamp-1">
+                <p className="text-[9px] sm:text-[10px] text-muted-foreground line-clamp-1 opacity-70 group-hover:opacity-100 transition-opacity">
                   {category.description}
                 </p>
               </Link>

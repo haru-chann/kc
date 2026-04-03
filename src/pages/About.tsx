@@ -1,11 +1,11 @@
-import { Layout } from "@/components/layout/Layout";
 import { Helmet } from "react-helmet-async";
 import { 
   Building2, 
   Users, 
   Award, 
   Target,
-  ArrowRight
+  ArrowRight,
+  Star
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -43,7 +43,7 @@ export default function About() {
         <meta name="description" content="Learn about KC Associates, your trusted real estate partner in Mumbai. Discover our mission, values, and the team behind our success." />
       </Helmet>
       
-      <Layout>
+      <>
         <div className="pt-20 min-h-screen bg-background">
           {/* Hero */}
           <div className="bg-primary py-16 md:py-24">
@@ -92,6 +92,7 @@ export default function About() {
           </section>
 
 
+
           {/* CTA */}
           <section className="py-16 md:py-24 bg-primary">
             <div className="container text-center">
@@ -110,7 +111,7 @@ export default function About() {
                   </Button>
                 </Link>
                 <Link to="/contact">
-                  <Button variant="outline" className="border-primary-foreground/30 text-primary-foreground hover:bg-primary-foreground/10 px-8 py-6 text-lg">
+                  <Button className="bg-primary-foreground/10 border border-primary-foreground/30 text-primary-foreground hover:bg-primary-foreground/20 px-8 py-6 text-lg backdrop-blur-sm">
                     Contact Us
                   </Button>
                 </Link>
@@ -118,7 +119,7 @@ export default function About() {
             </div>
           </section>
         </div>
-      </Layout>
+      </>
     </>
   );
 }

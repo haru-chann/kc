@@ -1,5 +1,10 @@
 import { Link } from "react-router-dom";
-import { MapPin, ArrowRight, TrendingUp } from "lucide-react";
+import { MapPin, ArrowRight, TrendingUp, Loader2, Navigation } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Property } from "@/types";
+import { getPropertiesByCity, getFeaturedProperties } from "@/lib/services/propertyService";
+import { PropertyCard } from "@/components/property/PropertyCard";
+import { Button } from "@/components/ui/button";
 import { motion } from "framer-motion";
 
 interface LocationData {
@@ -11,56 +16,7 @@ interface LocationData {
   href: string;
 }
 
-const locations: LocationData[] = [
-  {
-    name: "Bandra West",
-    image: "https://images.unsplash.com/photo-1570168007204-dfb528c6958f?w=600&q=80",
-    propertyCount: 45,
-    avgPrice: "₹2.5 Cr",
-    trending: true,
-    href: "/listings?q=Bandra",
-  },
-  {
-    name: "Andheri East",
-    image: "https://images.unsplash.com/photo-1449824913935-59a10b8d2000?w=600&q=80",
-    propertyCount: 78,
-    avgPrice: "₹1.2 Cr",
-    trending: false,
-    href: "/listings?q=Andheri",
-  },
-  {
-    name: "Powai",
-    image: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=600&q=80",
-    propertyCount: 52,
-    avgPrice: "₹1.8 Cr",
-    trending: true,
-    href: "/listings?q=Powai",
-  },
-  {
-    name: "Worli",
-    image: "https://images.unsplash.com/photo-1480714378408-67cf0d13bc1b?w=600&q=80",
-    propertyCount: 31,
-    avgPrice: "₹4.2 Cr",
-    trending: true,
-    href: "/listings?q=Worli",
-  },
-  {
-    name: "Navi Mumbai",
-    image: "https://images.unsplash.com/photo-1464938050520-ef2571e0d6e3?w=600&q=80",
-    propertyCount: 94,
-    avgPrice: "₹85 Lac",
-    trending: false,
-    href: "/listings?q=Navi+Mumbai",
-  },
-  {
-    name: "Lonavala",
-    image: "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=600&q=80",
-    propertyCount: 28,
-    avgPrice: "₹1.5 Cr",
-    trending: false,
-    href: "/listings?q=Lonavala",
-  },
-];
+const locations: LocationData[] = [];
 
 const containerVariants = {
   hidden: {},
@@ -73,86 +29,194 @@ const itemVariants = {
 };
 
 export function LocationProperties() {
+  const [properties, setProperties] = useState<Property[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [city, setCity] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [showPermissionButton, setShowPermissionButton] = useState(false);
+
+  const fetchPropertiesForCity = async (cityName: string) => {
+    setLoading(true);
+    try {
+      const props = await getPropertiesByCity(cityName, 3);
+      setProperties(props);
+      setCity(cityName);
+      setError(props.length === 0 ? "No Properties Found!" : null);
+    } catch (err) {
+      console.error("Error fetching properties for city:", err);
+      setError("Failed to load properties for your area.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    const detectLocationByIP = async () => {
+      // Check session storage first to avoid redundant API calls and rate limits
+      const cachedCity = sessionStorage.getItem("detected_city");
+      if (cachedCity) {
+        fetchPropertiesForCity(cachedCity);
+        return;
+      }
+
+      try {
+        // Switching to geolocation-db.com which supports HTTPS and is more permissive
+        const response = await fetch("https://geolocation-db.com/json/");
+        if (!response.ok) throw new Error("IP Geolocation failed");
+        const data = await response.json();
+        
+        if (data.city && data.city !== "Not found") {
+          sessionStorage.setItem("detected_city", data.city);
+          fetchPropertiesForCity(data.city);
+        } else {
+          setShowPermissionButton(true);
+          setLoading(false);
+        }
+      } catch (err) {
+        console.error("IP detection error:", err);
+        setShowPermissionButton(true);
+        setLoading(false);
+      }
+    };
+
+    detectLocationByIP();
+  }, []);
+
+  const handleManualLocation = () => {
+    if (!navigator.geolocation) {
+      setError("Geolocation is not supported by your browser");
+      return;
+    }
+
+    setLoading(true);
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        try {
+          const { latitude, longitude } = position.coords;
+          const response = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json`
+          );
+          const data = await response.json();
+          const detectedCity = data.address.city || data.address.town || data.address.village;
+          
+          if (detectedCity) {
+            fetchPropertiesForCity(detectedCity);
+            setShowPermissionButton(false);
+          } else {
+            setError("Could not determine your city from GPS.");
+          }
+        } catch (err) {
+          console.error("Reverse geocoding error:", err);
+          setError("Failed to detect city from GPS.");
+        } finally {
+          setLoading(false);
+        }
+      },
+      (err) => {
+        console.warn("GPS Permission Denied:", err);
+        setError("Enable location to discover properties near you.");
+        setLoading(false);
+      }
+    );
+  };
+
   return (
-    <section className="py-16 md:py-24 bg-background">
-      <div className="container">
+    <section className="py-16 md:py-24 bg-muted/30 relative overflow-hidden">
+      <div className="absolute top-0 right-0 w-96 h-96 bg-primary/5 rounded-full blur-3xl -mr-48 -mt-48" />
+      <div className="absolute bottom-0 left-0 w-96 h-96 bg-accent/5 rounded-full blur-3xl -ml-48 -mb-48" />
+
+      <div className="container relative z-10">
         <motion.div
-          className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10"
+          className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12"
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-100px" }}
+          viewport={{ once: true }}
           transition={{ duration: 0.6 }}
         >
           <div>
-            <div className="flex items-center gap-2 mb-2">
-              <MapPin className="w-5 h-5 text-primary" />
-              <span className="text-sm font-semibold text-primary uppercase tracking-wider">
-                Popular Locations
+            <div className="flex items-center gap-2 mb-3">
+              <div className="p-1.5 bg-primary/10 rounded-lg">
+                <Navigation className="w-4 h-4 text-primary" />
+              </div>
+              <span className="text-xs font-black text-primary uppercase tracking-[0.2em]">
+                Local Opportunities
               </span>
             </div>
-            <h2 className="section-heading mb-2">Properties Near You</h2>
-            <p className="text-muted-foreground">
-              Explore top localities with the best investment potential
+            <h2 className="text-3xl md:text-4xl lg:text-5xl font-black text-foreground mb-4">
+              Properties in your city!
+            </h2>
+            <p className="text-muted-foreground max-w-xl text-lg">
+              Discover hand-picked residences and commercial spaces in your city.
             </p>
           </div>
-          <Link
-            to="/listings"
-            className="inline-flex items-center gap-1 text-primary font-medium hover:underline"
-          >
-            View all locations
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-        </motion.div>
-
-        <motion.div
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"
-          variants={containerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: "-60px" }}
-        >
-          {locations.map((loc) => (
-            <motion.div key={loc.name} variants={itemVariants}>
-              <Link
-                to={loc.href}
-                className="property-card group block overflow-hidden"
+          
+          <div className="flex flex-wrap gap-4">
+            {showPermissionButton && !loading && (
+              <Button 
+                onClick={handleManualLocation}
+                variant="outline"
+                className="group flex items-center gap-2 px-6 py-6 bg-white border-primary/20 text-primary hover:bg-primary/5 rounded-2xl font-black shadow-sm transition-all"
               >
-                <div className="relative h-44 overflow-hidden">
-                  <img
-                    src={loc.image}
-                    alt={loc.name}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    loading="lazy"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-foreground/70 to-transparent" />
-
-                  {loc.trending && (
-                    <span className="absolute top-3 left-3 flex items-center gap-1 px-2.5 py-1 bg-accent text-accent-foreground text-xs font-bold rounded-full">
-                      <TrendingUp className="w-3 h-3" />
-                      Trending
-                    </span>
-                  )}
-
-                  <div className="absolute bottom-3 left-3 right-3">
-                    <h3 className="text-lg font-bold text-primary-foreground">
-                      {loc.name}
-                    </h3>
-                  </div>
-                </div>
-
-                <div className="p-4 flex items-center justify-between">
-                  <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                    <span>{loc.propertyCount} Properties</span>
-                    <span className="text-foreground font-semibold">
-                      Avg. {loc.avgPrice}
-                    </span>
-                  </div>
-                  <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all" />
-                </div>
-              </Link>
-            </motion.div>
-          ))}
+                <MapPin className="w-4 h-4" />
+                Allow Location to See Nearby Properties
+              </Button>
+            )}
+            <Link
+              to="/listings"
+              className="group flex items-center gap-2 px-6 py-3 bg-white border border-border rounded-xl font-bold shadow-sm hover:shadow-md transition-all text-sm"
+            >
+              Explore all areas
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            </Link>
+          </div>
         </motion.div>
+
+        {loading ? (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 py-10">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="aspect-[4/5] rounded-3xl bg-muted animate-pulse border border-border/50" />
+            ))}
+          </div>
+        ) : error ? (
+          <div className="flex flex-col items-center justify-center py-20 text-center">
+            <div className="w-20 h-20 bg-muted rounded-full flex items-center justify-center mb-6">
+              <MapPin className="w-10 h-10 text-muted-foreground opacity-20" />
+            </div>
+            <h3 className="text-2xl font-black text-foreground mb-2">{error}</h3>
+            <p className="text-muted-foreground max-w-xs">
+              {error.includes("Enable location") 
+                ? "Please check your browser settings to allow location access."
+                : "We couldn't find any listed properties in your specific city yet."}
+            </p>
+            {error.includes("No Properties") && (
+              <Button
+                variant="link"
+                className="mt-4 text-primary font-bold"
+                onClick={() => {
+                  setCity(null);
+                  setError(null);
+                  setShowPermissionButton(true);
+                }}
+              >
+                Try detecting again or use GPS
+              </Button>
+            )}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
+            {properties.map((property, index) => (
+              <motion.div
+                key={property.id}
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.5, delay: index * 0.1 }}
+              >
+                <PropertyCard property={property} />
+              </motion.div>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

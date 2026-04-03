@@ -1,4 +1,3 @@
-import { Layout } from "@/components/layout/Layout";
 import { Helmet } from "react-helmet-async";
 
 export default function Terms() {
@@ -9,7 +8,7 @@ export default function Terms() {
         <meta name="description" content="KC Associates terms of service - Read our terms and conditions for using our real estate platform." />
       </Helmet>
 
-      <Layout>
+      <>
         <section className="bg-muted pt-28 pb-12">
           <div className="container">
             <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-2">
@@ -108,7 +107,7 @@ export default function Terms() {
             </div>
           </div>
         </section>
-      </Layout>
+      </>
     </>
   );
 }

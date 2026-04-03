@@ -27,3 +27,9 @@ dist-ssr
 *.pem
 serviceAccountKey.json
 scripts/serviceAccountKey.json
+
+# Environment Variables
+.env
+.env.local
+.env.development
+.env.production
